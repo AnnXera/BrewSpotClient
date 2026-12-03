@@ -175,7 +175,7 @@ const movementLabels = { cash_in: 'Cash in', cash_out: 'Cash out', refund: 'Refu
       </div>
 
       <p v-else-if="!sessions.length" class="text-sm text-[#9E7060]">
-        No drawers yet. A cashier opens one on the register with the starting cash before the first sale.
+        No drawers yet. A cashier opens one on the register with an opening balance before the first sale.
       </p>
 
       <div v-else class="overflow-x-auto -mx-2">
@@ -184,9 +184,9 @@ const movementLabels = { cash_in: 'Cash in', cash_out: 'Cash out', refund: 'Refu
             <tr class="text-[11px] font-bold uppercase tracking-wider text-[#9E7060]">
               <th scope="col" class="px-2 py-2">Register</th>
               <th scope="col" class="px-2 py-2">Opened</th>
-              <th scope="col" class="px-2 py-2">Counted</th>
+              <th scope="col" class="px-2 py-2">Closed</th>
               <th scope="col" class="px-2 py-2 text-right">Expected</th>
-              <th scope="col" class="px-2 py-2 text-right">Counted</th>
+              <th scope="col" class="px-2 py-2 text-right">Closing</th>
               <th scope="col" class="px-2 py-2 text-right">Difference</th>
             </tr>
           </thead>
@@ -246,15 +246,15 @@ const movementLabels = { cash_in: 'Cash in', cash_out: 'Cash out', refund: 'Refu
       </div>
       <div v-else class="space-y-4 text-[13px] max-h-[55vh] overflow-y-auto pr-1">
         <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-          <dt class="text-[#6B5A52]">Starting cash</dt><dd class="text-right tabular-nums">{{ peso(viewing.opening_float) }}</dd>
+          <dt class="text-[#6B5A52]">Opening balance</dt><dd class="text-right tabular-nums">{{ peso(viewing.opening_float) }}</dd>
           <dt class="text-[#6B5A52]">Cash sales ({{ viewing.totals.cash_sales_count }})</dt><dd class="text-right tabular-nums">+{{ peso(viewing.totals.cash_sales) }}</dd>
           <dt class="text-[#6B5A52]">Cash in</dt><dd class="text-right tabular-nums">+{{ peso(viewing.totals.cash_in) }}</dd>
           <dt class="text-[#6B5A52]">Cash out</dt><dd class="text-right tabular-nums">-{{ peso(viewing.totals.cash_out) }}</dd>
           <dt class="text-[#6B5A52]">Refunds and voids</dt><dd class="text-right tabular-nums">-{{ peso(viewing.totals.refunds) }}</dd>
           <dt class="col-span-2 my-1 border-t border-dashed border-[#EDD8CC]" />
-          <dt class="font-semibold text-[#3D2B24]">Expected</dt><dd class="text-right tabular-nums font-semibold">{{ peso(viewing.expected_cash) }}</dd>
+          <dt class="font-semibold text-[#3D2B24]">Expected closing</dt><dd class="text-right tabular-nums font-semibold">{{ peso(viewing.expected_cash) }}</dd>
           <template v-if="viewing.status === 'closed'">
-            <dt class="font-semibold text-[#3D2B24]">Counted</dt><dd class="text-right tabular-nums font-semibold">{{ peso(viewing.counted_cash) }}</dd>
+            <dt class="font-semibold text-[#3D2B24]">Closing balance</dt><dd class="text-right tabular-nums font-semibold">{{ peso(viewing.counted_cash) }}</dd>
             <dt class="font-semibold text-[#3D2B24]">Difference</dt>
             <dd class="text-right"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="varianceClass(viewing.variance)">{{ varianceLabel(viewing.variance) }}</span></dd>
           </template>

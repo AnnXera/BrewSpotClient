@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The register's cash drawer: open it with starting cash, see the cash on hand, add or take
+// The register's cash drawer: open it with an opening balance, see the cash on hand, add or take
 // out cash, and count it at the end (blind: the cashier counts before seeing what was expected).
 // With handover counts on, a new cashier counts the last cashier's drawer to take it over.
 import type { CashCloseReason, CashCountPayload, CashDrawerReport, CashDrawerState } from '~/services/PosService'
@@ -70,7 +70,7 @@ const quickFloats = [500, 1000, 2000, 3000]
 async function submitOpen() {
   const amount = Number(openingFloat.value)
   if (openingFloat.value === '' || Number.isNaN(amount) || amount < 0) {
-    error.value = 'Enter the starting cash. Enter 0 if the drawer is empty.'
+    error.value = 'Enter the opening balance. Enter 0 if the drawer is empty.'
     return
   }
   busy.value = true
@@ -293,17 +293,17 @@ function printReport() {
     <div class="sep"></div>
     <table>
       ${row('Opened', fmtTime(r.opened_at))}${row('Opened by', r.opened_by || '')}
-      ${row('Counted', fmtTime(r.closed_at))}${row('Counted by', r.closed_by || '')}
+      ${row('Closed', fmtTime(r.closed_at))}${row('Counted by', r.closed_by || '')}
     </table>
     <div class="sep"></div>
     <table>
-      ${row('Starting cash', peso(r.opening_float))}
+      ${row('Opening balance', peso(r.opening_float))}
       ${row(`Cash sales (${r.totals.cash_sales_count})`, '+' + peso(r.totals.cash_sales))}
       ${row('Cash in', '+' + peso(r.totals.cash_in))}
       ${row('Cash out', '-' + peso(r.totals.cash_out))}
       ${row('Refunds and voids', '-' + peso(r.totals.refunds))}
-      ${row('Expected', peso(r.expected_cash), true)}
-      ${row('Counted', peso(r.counted_cash), true)}
+      ${row('Expected closing', peso(r.expected_cash), true)}
+      ${row('Closing balance', peso(r.counted_cash), true)}
       ${row('Difference', varianceText(r.variance), true)}
     </table>
     ${r.approved_by ? `<p style="text-align:left;margin-top:4px">Approved by ${escapeHtml(r.approved_by)}</p>` : ''}
@@ -359,7 +359,7 @@ function printReport() {
         <form v-if="step === 'open'" class="flex flex-col gap-4" @submit.prevent="submitOpen">
           <p v-if="cashierName" class="text-sm text-[#6B5048]">Signed in as <span class="font-semibold text-[#2d201b]">{{ cashierName }}</span></p>
           <div>
-            <label for="opening-float" class="block text-sm font-semibold text-[#2d201b] mb-1.5">Starting cash</label>
+            <label for="opening-float" class="block text-sm font-semibold text-[#2d201b] mb-1.5">Opening balance</label>
             <div class="relative">
               <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-semibold text-[#8A6E64]">₱</span>
               <input
@@ -414,7 +414,7 @@ function printReport() {
             <p class="mt-1 text-xs text-[#6B5048]">Opened {{ fmtTime(session.opened_at) }}<template v-if="session.opened_by"> by {{ session.opened_by }}</template></p>
           </div>
           <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
-            <dt class="text-[#6B5048]">Starting cash</dt><dd class="text-right tabular-nums font-medium">{{ peso(session.opening_float) }}</dd>
+            <dt class="text-[#6B5048]">Opening balance</dt><dd class="text-right tabular-nums font-medium">{{ peso(session.opening_float) }}</dd>
             <dt class="text-[#6B5048]">Cash sales ({{ session.totals.cash_sales_count }})</dt><dd class="text-right tabular-nums font-medium text-emerald-800">+{{ peso(session.totals.cash_sales) }}</dd>
             <dt class="text-[#6B5048]">Cash in</dt><dd class="text-right tabular-nums font-medium text-emerald-800">+{{ peso(session.totals.cash_in) }}</dd>
             <dt class="text-[#6B5048]">Cash out</dt><dd class="text-right tabular-nums font-medium text-red-800">-{{ peso(session.totals.cash_out) }}</dd>
@@ -567,7 +567,7 @@ function printReport() {
             </label>
           </div>
           <div v-else>
-            <label for="count-total" class="block text-sm font-semibold text-[#2d201b] mb-1.5">Total counted</label>
+            <label for="count-total" class="block text-sm font-semibold text-[#2d201b] mb-1.5">Closing balance (total counted)</label>
             <div class="relative">
               <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-semibold text-[#8A6E64]">₱</span>
               <input id="count-total" v-model="totalInput" type="number" inputmode="decimal" min="0" step="0.01"
@@ -576,7 +576,7 @@ function printReport() {
           </div>
 
           <div class="flex items-baseline justify-between rounded-xl border border-[#EADFD3] bg-[#FBF7F2] px-4 py-3">
-            <span class="text-sm font-semibold text-[#6B5048]">You counted</span>
+            <span class="text-sm font-semibold text-[#6B5048]">Closing balance</span>
             <span class="font-display text-2xl font-semibold tabular-nums text-[#2d201b]">{{ peso(countedCash) }}</span>
           </div>
 
@@ -621,14 +621,14 @@ function printReport() {
             <p class="mt-1 font-display text-3xl font-semibold tabular-nums">{{ varianceText(report.variance) }}</p>
           </div>
           <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
-            <dt class="text-[#6B5048]">Starting cash</dt><dd class="text-right tabular-nums">{{ peso(report.opening_float) }}</dd>
+            <dt class="text-[#6B5048]">Opening balance</dt><dd class="text-right tabular-nums">{{ peso(report.opening_float) }}</dd>
             <dt class="text-[#6B5048]">Cash sales ({{ report.totals.cash_sales_count }})</dt><dd class="text-right tabular-nums">+{{ peso(report.totals.cash_sales) }}</dd>
             <dt class="text-[#6B5048]">Cash in</dt><dd class="text-right tabular-nums">+{{ peso(report.totals.cash_in) }}</dd>
             <dt class="text-[#6B5048]">Cash out</dt><dd class="text-right tabular-nums">-{{ peso(report.totals.cash_out) }}</dd>
             <dt class="text-[#6B5048]">Refunds and voids</dt><dd class="text-right tabular-nums">-{{ peso(report.totals.refunds) }}</dd>
             <dt class="col-span-2 my-1 border-t border-dashed border-[#E2D5C8]" />
-            <dt class="font-semibold">Expected</dt><dd class="text-right tabular-nums font-semibold">{{ peso(report.expected_cash) }}</dd>
-            <dt class="font-semibold">Counted</dt><dd class="text-right tabular-nums font-semibold">{{ peso(report.counted_cash) }}</dd>
+            <dt class="font-semibold">Expected closing</dt><dd class="text-right tabular-nums font-semibold">{{ peso(report.expected_cash) }}</dd>
+            <dt class="font-semibold">Closing balance</dt><dd class="text-right tabular-nums font-semibold">{{ peso(report.counted_cash) }}</dd>
           </dl>
           <p v-if="report.approved_by" class="text-xs text-[#6B5048]">Approved by {{ report.approved_by }}</p>
           <p v-if="mode === 'takeover'" class="text-sm text-emerald-800 font-medium">The drawer is yours now, starting at {{ peso(report.counted_cash) }}.</p>

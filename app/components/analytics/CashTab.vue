@@ -83,8 +83,8 @@ function excelReport(): Omit<ExcelReport, 'cafe'> | null {
       { header: 'Register', value: c => c.device_name },
       { header: 'Counted by', value: c => c.closed_by },
       { header: 'Why', value: c => reasonLabel(c.close_reason) },
-      { header: 'Expected', value: c => c.expected, format: 'peso' },
-      { header: 'Counted', value: c => c.counted, format: 'peso' },
+      { header: 'Expected closing', value: c => c.expected, format: 'peso' },
+      { header: 'Closing balance', value: c => c.counted, format: 'peso' },
       { header: 'Difference', value: c => c.variance, format: 'peso' },
       { header: 'Approved by', value: c => c.approved_by },
     ],
@@ -253,7 +253,7 @@ const th = 'py-3.5 px-2 whitespace-nowrap font-sans text-[11px] font-bold upperc
                   {{ when(c.closed_at) }} · {{ c.closed_by || 'Unknown' }} · {{ reasonLabel(c.close_reason) }}
                   <template v-if="c.approved_by"> · approved by {{ c.approved_by }}</template>
                 </p>
-                <p class="mt-0.5 text-[12px] tabular-nums text-[#8B6656]">Expected {{ formatPesoCents(c.expected) }} · counted {{ formatPesoCents(c.counted) }}</p>
+                <p class="mt-0.5 text-[12px] tabular-nums text-[#8B6656]">Expected {{ formatPesoCents(c.expected) }} · closing balance {{ formatPesoCents(c.counted) }}</p>
               </div>
               <span class="shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums" :class="differenceChip(c.variance)">{{ differenceText(c.variance) }}</span>
             </li>
