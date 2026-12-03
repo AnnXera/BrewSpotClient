@@ -590,6 +590,11 @@ onMounted(fetchBranch)
               <div v-if="isOperational" class="cafe-card cafe-card-3 lg:col-span-2">
                 <PosDevicesCard :branch-uuid="branch.uuid" :branch-name="branch.branch_name" scope="owner" />
               </div>
+
+              <!-- Cash drawers: counts and differences per register -->
+              <div v-if="isOperational" class="cafe-card cafe-card-3 lg:col-span-2">
+                <PosCashDrawersCard :branch-uuid="branch.uuid" scope="owner" />
+              </div>
             </div>
 
             <!-- Floor Plans Tab: what the branch manager has built, view only -->

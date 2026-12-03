@@ -18,6 +18,7 @@ const props = withDefaults(
     cafeName?: string
     todayOrdersCount?: number
     todayTotalAmount?: number
+    cashOnHand?: number | null // expected in the open drawer; null when no drawer is open
   }>(),
   {
     deviceName: 'Register 1',
@@ -25,11 +26,13 @@ const props = withDefaults(
     cafeName: 'BrewSpot',
     todayOrdersCount: 0,
     todayTotalAmount: 0,
+    cashOnHand: null,
   }
 )
 
 const emit = defineEmits<{
   (e: 'openTransactions'): void
+  (e: 'openDrawer'): void
 }>()
 
 // Interactive expansion state: collapses employee details, toggles on name click
@@ -39,8 +42,8 @@ function toggleExpanded() {
   isExpanded.value = !isExpanded.value
 }
 
-// Format currency for sales tally
-const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 })
+// Sales and cash to the centavo, so the two tiles agree with the drawer.
+const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 function formatCurrency(val: number) {
   return money.format(val || 0)
 }
@@ -203,6 +206,23 @@ function formatShiftTime(isoDate?: string | null) {
           {{ formatCurrency(todayTotalAmount) }}
         </span>
       </div>
+    </button>
+
+    <!-- Cash on hand: what the open drawer should hold -->
+    <button
+      v-if="cashOnHand !== null"
+      type="button"
+      @click="emit('openDrawer')"
+      title="Cash on hand: add or take out cash, or count the drawer"
+      class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#EFECE6] hover:border-[#7B5A50]/40 hover:bg-[#FFFDF9] transition-all text-left group active:scale-[0.99] cursor-pointer shadow-2xs"
+    >
+      <span class="flex items-center gap-1.5 text-[10px] font-medium text-[#8A6E64]">
+        <Icon name="heroicons:inbox-stack" class="w-3.5 h-3.5 text-emerald-600" />
+        Cash on hand
+      </span>
+      <span class="text-xs font-extrabold text-[#2D201B] tabular-nums group-hover:text-[#7B5A50] transition-colors">
+        {{ formatCurrency(cashOnHand) }}
+      </span>
     </button>
   </div>
 </template>

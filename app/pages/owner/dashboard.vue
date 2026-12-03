@@ -6,6 +6,7 @@ import OwnerIncomeChart from '~/components/dashboard/OwnerIncomeChart.vue'
 import OwnerBranchBreakdown from '~/components/dashboard/OwnerBranchBreakdown.vue'
 import OwnerTrendingItems from '~/components/dashboard/OwnerTrendingItems.vue'
 import OwnerTopCategories from '~/components/dashboard/OwnerTopCategories.vue'
+import OwnerCashDrawers from '~/components/dashboard/OwnerCashDrawers.vue'
 import TransactionLog from '~/components/analytics/TransactionLog.vue'
 import type { DashboardRange, OwnerDashboardStats } from '~/services/OwnerProfileService'
 import { formatSpan } from '~/utils/dashboardFormat'
@@ -85,6 +86,13 @@ onMounted(() => {
 })
 useAutoRefresh(load)
 
+// The header's refresh also reloads the cash card, which otherwise refreshes on its own.
+const cashCard = ref<{ load: () => Promise<void> } | null>(null)
+function refreshAll() {
+  load()
+  cashCard.value?.load()
+}
+
 // ── Transaction log: the chart's period, with its own branch picker ──
 const logBranches = ref<{ value: string | null; label: string }[]>([{ value: null, label: 'All branches' }])
 const cafeName = ref('')
@@ -135,7 +143,7 @@ const updatedAt = computed(() =>
           :updated-at="updatedAt"
           :loading="loading"
           :refreshing="refreshing"
-          @refresh="load"
+          @refresh="refreshAll"
         />
 
         <!-- Setup Missions / User Tasks Progress Bar -->
@@ -193,6 +201,11 @@ const updatedAt = computed(() =>
                 :span="span"
                 :loading="loading"
               />
+            </div>
+
+            <!-- Cash in every branch's drawers -->
+            <div class="scroll-reveal">
+              <OwnerCashDrawers ref="cashCard" />
             </div>
 
             <!-- 3. Trending Items & Top Categories -->

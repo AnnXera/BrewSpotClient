@@ -3,7 +3,7 @@ import logoIcon from '~/assets/images/logo-icon.svg'
 import FloorPlanModal from '~/components/pos/FloorPlanModal.vue'
 import MenuItemCard from '~/components/pos/MenuItemCard.vue'
 import { formatOrderType } from '~/utils/dashboardFormat'
-import type { PosHoursStatus, PosOrderType } from '~/services/PosService'
+import type { CashDrawerState, PosHoursStatus, PosOrderType } from '~/services/PosService'
 import { variantLabel, TEMPERATURE_LABELS, type Temperature } from '~/utils/variant'
 
 // POS Register uses its own auth via pos_device_token cookie
@@ -78,6 +78,9 @@ async function loadDeviceData() {
     if (devRes.success) {
       device.value = devRes.device
       applyHours(devRes.hours)
+
+      // The cash drawer loads even when closed: an open drawer can still be counted after hours.
+      await refreshDrawer()
 
       // Outside opening hours: show the closed screen, nothing else to load.
       if (posClosed.value) return
@@ -197,6 +200,7 @@ async function submitPin() {
         selectedStaff.value = res.staff
         isChangingPin.value = false
         clearPin()
+        refreshDrawer()
       } else {
         errorMessage.value = res.message || 'Failed to change PIN'
       }
@@ -212,6 +216,7 @@ async function submitPin() {
         device.value.active_staff = res.staff
         selectedStaff.value = res.staff
         clearPin()
+        refreshDrawer()
       } else {
         errorMessage.value = res.message || 'Incorrect PIN'
         pinInput.value = '' // Clear for retry
@@ -303,6 +308,8 @@ async function lockRegister() {
     await devicePosService.lock()
     device.value.active_staff = null
     selectedStaff.value = null
+    drawerPanel.value = null
+    drawerRequired.value = false
     clearPin()
     // Clear cart on lock
     cart.value = []
@@ -332,7 +339,8 @@ async function unregisterDevice() {
 
 function onEscape(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
-  if (isReceiptModalOpen.value) closeReceipt()
+  if (drawerPanel.value) { if (!drawerRequired.value) closeDrawerPanel() }
+  else if (isReceiptModalOpen.value) closeReceipt()
   else if (optionsItem.value) closeOptions()
   else if (isPaymentModalOpen.value) closePayment()
   else if (isTransactionsModalOpen.value) isTransactionsModalOpen.value = false
@@ -566,6 +574,52 @@ async function refreshShiftStats() {
     // silent fallback
   }
 }
+
+// ── CASH DRAWER ────────────────────────────────────────────────────────────
+// One drawer per register. Sales need it open; with handover counts on, a new cashier
+// counts the last cashier's drawer before selling.
+const drawer = ref<CashDrawerState | null>(null)
+const drawerPanel = ref<null | 'open' | 'manage' | 'takeover' | 'after-hours'>(null)
+const drawerRequired = ref(false) // opened because sales wait on it: can't be dismissed
+
+async function refreshDrawer() {
+  try {
+    const res = await devicePosService.getCashDrawer()
+    if (res.success) drawer.value = res.drawer
+  } catch {
+    // keep the last known state
+  }
+}
+
+// Signed in and the drawer isn't ready for sales.
+const drawerGate = computed<'open' | 'takeover' | null>(() => {
+  if (!device.value?.active_staff || posClosed.value || !drawer.value) return null
+  if (drawer.value.status === 'closed') return 'open'
+  if (drawer.value.status === 'handover') return 'takeover'
+  return null
+})
+
+function syncDrawerGate() {
+  if (drawerGate.value && !drawerPanel.value) {
+    drawerPanel.value = drawerGate.value
+    drawerRequired.value = true
+  }
+}
+watch(drawerGate, syncDrawerGate)
+
+function closeDrawerPanel() {
+  drawerPanel.value = null
+  drawerRequired.value = false
+  // Closing the drawer at the end of the day leaves the register needing a new one.
+  nextTick(syncDrawerGate)
+}
+
+function openDrawerManage() {
+  if (drawer.value?.status === 'open') drawerPanel.value = 'manage'
+}
+
+const cashOnHand = computed(() => drawer.value?.status === 'open' ? drawer.value.session?.expected_cash ?? null : null)
+const drawerOpenAfterHours = computed(() => !!posClosed.value && !!drawer.value?.session)
 
 interface CartAddon {
   uuid: string
@@ -1069,9 +1123,15 @@ async function completeOrder() {
       // Servings left changed with this sale.
       devicePosService.getMenu().then((m) => { if (m.success) menuItems.value = m.items }).catch(() => {})
       refreshShiftStats()
+      refreshDrawer()
     }
   } catch (e: any) {
     const status = e?.response?.status ?? e?.status
+    if (e?.data?.drawer) {
+      // The drawer isn't open (or another cashier still has it): the drawer screen takes over.
+      drawer.value = e.data.drawer
+      isPaymentModalOpen.value = false
+    }
     if (status === 401) {
       posDeviceCookie.value = null
       isPaymentModalOpen.value = false
@@ -1137,6 +1197,10 @@ watch(posClosed, (closed) => {
   isTransactionsModalOpen.value = false
   isSpoilageOpen.value = false
   isFloorPlanOpen.value = false
+  if (drawerPanel.value !== 'after-hours') {
+    drawerPanel.value = null
+    drawerRequired.value = false
+  }
 })
 const selectedTableForOrder = ref<any>(null)
 const isUpdatingTableStatus = ref(false)
@@ -1223,6 +1287,7 @@ useAutoRefresh(refreshMenu, { enabled: () => !!device.value })
 async function onTransactionRefunded() {
   await openTransactions()
   await refreshMenu()
+  await refreshDrawer() // cash refunds come out of the drawer
 }
 
 function printReceipt() {
@@ -1352,6 +1417,15 @@ function formatCurrency(amount: number) {
               <span class="font-bold text-xs text-[#2D201B]">{{ device.active_staff.firstname }}</span>
             </div>
             
+            <button
+              v-if="cashOnHand !== null"
+              @click="openDrawerManage"
+              title="Cash on hand: add or take out cash, or count the drawer"
+              class="h-9 px-3 rounded-xl bg-[#FAF8F5] hover:bg-[#F2ECE4] border border-[#EFECE6] text-[#4A3830] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 active:scale-95"
+            >
+              <Icon name="heroicons:banknotes" class="w-4 h-4 text-emerald-700" />
+              <span class="tabular-nums">{{ formatCurrency(cashOnHand) }}</span>
+            </button>
             <button @click="isSpoilageOpen = true" title="Log servings that were thrown away" class="h-9 px-3 rounded-xl bg-[#FAF8F5] hover:bg-[#F2ECE4] border border-[#EFECE6] text-[#4A3830] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 active:scale-95">
               <Icon name="heroicons:trash" class="w-4 h-4 text-[#7B5A50]" /> 
               <span>Spoilage</span>
@@ -1378,6 +1452,15 @@ function formatCurrency(amount: number) {
           <h2 class="text-2xl font-bold text-gray-800">The cafe is closed</h2>
           <p class="mt-2 text-base text-gray-600">{{ closedOpensText }}</p>
           <p class="mt-1 text-sm text-gray-500">The register can only be used during operating hours. This screen unlocks on its own when the cafe opens.</p>
+          <div v-if="drawerOpenAfterHours" class="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-left">
+            <p class="text-sm font-semibold text-amber-900">The cash drawer is still open</p>
+            <p class="mt-0.5 text-sm text-amber-900">Count it before leaving so tomorrow starts clean.</p>
+            <button
+              type="button"
+              class="mt-3 w-full h-12 rounded-xl bg-[#7B5A50] hover:bg-[#65463D] text-white font-semibold text-sm"
+              @click="drawerPanel = 'after-hours'"
+            >Count and close drawer</button>
+          </div>
         </div>
       </main>
 
@@ -1553,7 +1636,9 @@ function formatCurrency(amount: number) {
               :cafe-name="device?.cafe_name || 'BrewSpot'"
               :today-orders-count="shiftStats.todayCount"
               :today-total-amount="shiftStats.todayTotal"
+              :cash-on-hand="cashOnHand"
               @open-transactions="openTransactions"
+              @open-drawer="openDrawerManage"
             />
           </div>
         </aside>
@@ -2252,6 +2337,20 @@ function formatCurrency(amount: number) {
         :items="menuItems"
         @close="isSpoilageOpen = false"
         @logged="onSpoilageLogged"
+      />
+
+      <!-- ── CASH DRAWER ────────────────────────────────────────────────── -->
+      <PosCashDrawerPanel
+        v-if="drawer && drawerPanel"
+        :key="drawerPanel"
+        :drawer="drawer"
+        :mode="drawerPanel"
+        :required="drawerRequired"
+        :device-name="device?.name"
+        :cashier-name="currentCashier?.name"
+        @update="(d) => (drawer = d)"
+        @close="closeDrawerPanel"
+        @lock="lockRegister"
       />
 
       <!-- ── FLOOR PLAN & TABLE RESERVATIONS ───────────────────────────── -->

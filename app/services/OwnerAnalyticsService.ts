@@ -176,6 +176,29 @@ export interface AnalyticsOperations {
     }
 }
 
+// Analytics, Cash tab
+export interface AnalyticsCashFigures {
+    cash_sales: number
+    cash_orders: number
+    cash_in: number
+    cash_out: number
+    refunds: number
+    counts: number
+    short: number
+    over: number
+    difference: number // over minus short
+}
+
+export interface AnalyticsCash {
+    success: boolean
+    filters: { from: string; to: string; branch: { uuid: string; name: string } | null }
+    totals: AnalyticsCashFigures
+    branches: (AnalyticsCashFigures & { uuid: string; name: string; branch_type: string })[]
+    days: { date: string; cash_out: number; difference: number }[]
+    counts: { uuid: string; branch: string | null; device_name: string | null; closed_at: string | null; closed_by: string | null; close_reason: 'handover' | 'end_of_day' | null; expected: number; counted: number; variance: number; approved_by: string | null }[]
+    cash_outs: { uuid: string; branch: string | null; device_name: string | null; created_at: string | null; amount: number; reason: string; staff: string | null; approved_by: string | null }[]
+}
+
 export class OwnerAnalyticsService extends BaseService {
     getSales(filters: AnalyticsFilters) {
         return this.get<AnalyticsSales>('/owner/analytics/sales', params(filters))
@@ -205,6 +228,10 @@ export class OwnerAnalyticsService extends BaseService {
 
     getOperations(filters: AnalyticsFilters) {
         return this.get<AnalyticsOperations>('/owner/analytics/operations', params(filters))
+    }
+
+    getCash(filters: AnalyticsFilters) {
+        return this.get<AnalyticsCash>('/owner/analytics/cash', params(filters))
     }
 }
 

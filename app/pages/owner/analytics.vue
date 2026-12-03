@@ -5,6 +5,7 @@ import SalesTab from '~/components/analytics/SalesTab.vue'
 import MenuTab from '~/components/analytics/MenuTab.vue'
 import BranchesTab from '~/components/analytics/BranchesTab.vue'
 import OperationsTab from '~/components/analytics/OperationsTab.vue'
+import CashTab from '~/components/analytics/CashTab.vue'
 import { ANALYTICS_PRESETS, rangeFor, type AnalyticsFilterState, type AnalyticsPreset, type AnalyticsTab } from '~/utils/analyticsRange'
 import { formatSpan, toDay } from '~/utils/dashboardFormat'
 import type { ExcelReport } from '~/composables/useExcelExport'
@@ -24,8 +25,9 @@ const tabs: { value: AnalyticsTab; label: string; icon: string }[] = [
   { value: 'menu', label: 'Menu', icon: 'heroicons:book-open' },
   { value: 'branches', label: 'Branches', icon: 'heroicons:building-storefront' },
   { value: 'operations', label: 'Operations', icon: 'heroicons:clipboard-document-list' },
+  { value: 'cash', label: 'Cash', icon: 'heroicons:wallet' },
 ]
-const tabComponents = { sales: SalesTab, menu: MenuTab, branches: BranchesTab, operations: OperationsTab }
+const tabComponents = { sales: SalesTab, menu: MenuTab, branches: BranchesTab, operations: OperationsTab, cash: CashTab }
 
 // ── State from the URL, so a view can be bookmarked or shared ──
 const q = route.query
@@ -139,7 +141,7 @@ function onTabKey(e: KeyboardEvent, i: number) {
             <h1 class="font-display text-[30px] sm:text-[34px] md:text-[38px] font-bold leading-tight tracking-[-0.02em] text-[#3B1F0E]">Analytics</h1>
             <p class="mt-1.5 flex items-center gap-1.5 text-[13px] text-[#8B6656]">
               <Icon name="heroicons:chart-bar" class="h-3.5 w-3.5 shrink-0 text-[#B4846C]" />
-              <span>Sales, menu, branch and operations reports for {{ cafeName || 'your cafe' }}.</span>
+              <span>Sales, menu, branch, operations and cash reports for {{ cafeName || 'your cafe' }}.</span>
             </p>
           </div>
           <button

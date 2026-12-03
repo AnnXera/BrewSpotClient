@@ -320,6 +320,11 @@ onMounted(init)
               <div class="cafe-card cafe-card-3 lg:col-span-2">
                 <PosDevicesCard :branch-uuid="branch.uuid" :branch-name="branch.branch_name" scope="manager" />
               </div>
+
+              <!-- Cash drawers: counts and differences per register -->
+              <div class="cafe-card cafe-card-3 lg:col-span-2">
+                <PosCashDrawersCard :branch-uuid="branch.uuid" scope="manager" />
+              </div>
             </div>
 
             <!-- Employees Tab -->
