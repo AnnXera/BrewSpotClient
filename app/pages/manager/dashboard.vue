@@ -14,6 +14,7 @@ import TransactionLog, { type TransactionLogSource } from '~/components/analytic
 import ManagerTrendingItems from '~/components/manager/ManagerTrendingItems.vue'
 import ManagerTopCategories from '~/components/manager/ManagerTopCategories.vue'
 import ManagerPeakHours from '~/components/manager/ManagerPeakHours.vue'
+import OwnerCashDrawers from '~/components/dashboard/OwnerCashDrawers.vue'
 
 definePageMeta({
   role: 'Manager',
@@ -61,6 +62,12 @@ function refreshAll() {
   loadStats()
   refreshPlanAccess()
   transactionLog.value?.refresh()
+}
+// The cash card refreshes on its own; the header's button reloads it too.
+const cashCard = ref<{ load: () => Promise<void> } | null>(null)
+function refreshFromHeader() {
+  refreshAll()
+  cashCard.value?.load()
 }
 
 let requestId = 0
@@ -179,7 +186,7 @@ const headerTitle = computed(() => {
           :updated-at="updatedAt"
           :loading="loading"
           :refreshing="refreshing"
-          @refresh="refreshAll"
+          @refresh="refreshFromHeader"
         />
 
         <!-- Setup Missions / User Tasks Progress Bar -->
@@ -235,6 +242,11 @@ const headerTitle = computed(() => {
                 :loading="loading"
                 :refreshing="refreshing"
               />
+            </div>
+
+            <!-- Cash in this branch's drawers -->
+            <div v-if="branchUuid" class="scroll-reveal">
+              <OwnerCashDrawers ref="cashCard" :branch-uuid="branchUuid" scope="manager" />
             </div>
 
             <!-- Top Selling Items & Categories, side by side under the chart -->

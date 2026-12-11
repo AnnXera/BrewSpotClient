@@ -2,7 +2,7 @@
 import { toDay } from './dashboardFormat'
 
 export type AnalyticsPreset = 'today' | '7d' | '30d' | '90d' | 'month' | 'last_month' | 'custom'
-export type AnalyticsTab = 'sales' | 'menu' | 'branches' | 'operations'
+export type AnalyticsTab = 'sales' | 'menu' | 'branches' | 'operations' | 'cash'
 
 export interface AnalyticsFilterState {
     preset: AnalyticsPreset

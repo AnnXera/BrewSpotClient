@@ -41,6 +41,7 @@ export default defineNuxtConfig({
         'heroicons:credit-card-solid',
         'heroicons:banknotes-solid',
         'heroicons:clipboard-document-list-solid',
+        'heroicons:wallet-solid',
       ],
       sizeLimitKb: 512,
     },
